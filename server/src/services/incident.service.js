@@ -60,22 +60,22 @@ export async function listIncidents({ status, severity, serviceId, search, page,
     filter.$or = [{ incidentKey: pattern }, { title: pattern }];
   }
 
-  const skip = (page - 1) * limit;
+  const total = await Incident.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const safePage = total > 0 ? Math.min(page, totalPages) : 1;
+  const skip = (safePage - 1) * limit;
 
-  const [items, total] = await Promise.all([
-    populateIncident(
-      Incident.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit)
-    ).lean(),
-    Incident.countDocuments(filter),
-  ]);
+  const items = await populateIncident(
+    Incident.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit)
+  ).lean();
 
   return {
     items,
     pagination: {
-      page,
+      page: safePage,
       limit,
       total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
+      totalPages,
     },
   };
 }

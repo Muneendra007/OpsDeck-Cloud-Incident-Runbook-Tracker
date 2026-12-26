@@ -118,5 +118,6 @@ const incidentSchema = new mongoose.Schema(
 
 incidentSchema.index({ status: 1, severity: 1, createdAt: -1 });
 incidentSchema.index({ serviceId: 1, status: 1 });
+incidentSchema.index({ title: 1 });
 
 export const Incident = mongoose.model('Incident', incidentSchema);

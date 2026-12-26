@@ -135,6 +135,11 @@ export function IncidentFormModal({
                 </option>
               ))}
             </select>
+            {services.length === 0 && (
+              <span className="muted-cell">
+                No services registered yet — add one on the Services page first.
+              </span>
+            )}
           </div>
         </div>
 

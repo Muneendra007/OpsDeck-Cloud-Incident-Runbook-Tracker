@@ -189,36 +189,44 @@ npm run lint    # Runs ESLint on server and client
 
 ### Verified Test Coverage
 
-- **Backend (`server/tests/`)**: `8/8` integration tests passing via `vitest` + `supertest` against MongoDB (`opsdeck_test`), covering `/api/v1/health`, auth registration/login errors, 401 protection, malformed JSON, service uniqueness & deletion conflict (`409`), incident lifecycle state machine, resolution gate (`ROOT_CAUSE_REQUIRED`), timeline notes, runbook unlinking, dashboard stats, and invalid ObjectId/query validation.
-- **Frontend (`client/src/tests/`)**: `3/3` component workflow tests passing via `vitest` + `@testing-library/react`, covering login/register tab switching, offline error alert rendering, and the Incident Detail Resolution Gate client validation.
+- **Backend (`server/tests/`)**: `11/11` integration tests passing via `vitest` + `supertest` against MongoDB (`opsdeck_test`), covering `/api/v1/health`, auth registration/login errors, 401 protection, malformed JSON, service uniqueness & rename slug conflict (`409`), deletion conflict (`409`), incident lifecycle state machine, resolution gate (`ROOT_CAUSE_REQUIRED`), clearing `resolvedAt` on reopen, partial `PATCH` preservation of omitted relations, timeline notes, runbook unlinking, dashboard stats, and invalid ObjectId/query validation.
+- **Frontend (`client/src/tests/`)**: `4/4` component workflow tests passing via `vitest` + `@testing-library/react`, covering login/register tab switching, offline error alert rendering, Incident Detail Resolution Gate validation, and the "Assign to Me" workflow.
 
 ---
 
 ## Screenshots & Demonstration
 
-> Add your screenshots to `docs/screenshots/` after starting `npm run dev` locally and update the paths below before submitting:
+### 1. Authentication & Quick Demo Login
+![OpsDeck Login](docs/screenshots/01-login.jpg)
 
-- `docs/screenshots/01-dashboard.png` — Operational Overview dashboard
-- `docs/screenshots/02-incidents.png` — Searchable & filterable Incidents list
-- `docs/screenshots/03-incident-detail.png` — Incident timeline, status gate, and linked runbook checklist
-- `docs/screenshots/04-services-runbooks.png` — Services & Runbooks views
+### 2. Operational Overview Dashboard
+![Operational Overview Dashboard](docs/screenshots/02-dashboard.jpg)
 
-*(Optional: Add a short screen-recording link here before submission.)*
+### 3. Searchable & Filterable Incidents Explorer
+![Incidents List](docs/screenshots/03-incidents.jpg)
+
+### 4. Monitored Services Catalog
+![Monitored Services](docs/screenshots/04-services.jpg)
+
+### 5. Remediation Runbook Library
+![Runbook Library](docs/screenshots/05-runbooks.jpg)
+
+### 6. Incident Detail, Lifecycle & Linked Runbook Checklist
+![Incident Detail](docs/screenshots/06-incident-detail.jpg)
 
 ---
 
 ## AI Development Experience (Code0)
 
-During development, the **Code0 VS Code Extension** ([frigga.code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0)) is used to review code structure, accelerate refactoring, and verify edge cases.
+During development, the **CodeZero (`frigga.code0`)** VS Code extension ([frigga.code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0)) was used with OpenRouter free models to audit schemas/indexes, review business-rule edge cases, and initiate UI feature edits. Full activity details are recorded in [docs/code0-log.md](docs/code0-log.md).
 
-> **Action before submission:** Complete the 4 Code0 tasks inside VS Code using [docs/code0-log.md](docs/code0-log.md) and paste your verified summaries below so every item reflects real checks you personally ran and can explain.
+![CodeZero in VS Code](docs/screenshots/07-code0-workspace.jpg)
 
 | # | Development Task | How Code0 Helped | What I Independently Verified | Final Outcome |
 | :- | :--- | :--- | :--- | :--- |
-| 1 | Schema & index audit (`server/src/models/`) | _Pending Code0 session in VS Code_ | _Pending verification_ | _Pending_ |
-| 2 | Incident state machine & stats aggregation (`incident.service.js`) | _Pending Code0 session in VS Code_ | _Pending verification_ | _Pending_ |
-| 3 | Form validation & error state UX (`IncidentDetailPage.jsx`) | _Pending Code0 session in VS Code_ | _Pending verification_ | _Pending_ |
-| 4 | Negative-path API tests (`server/tests/workflows.test.js`) | _Pending Code0 session in VS Code_ | _Pending verification_ | _Pending_ |
+| 1 | Schema & index audit ([Incident.js](server/src/models/Incident.js), [Service.js](server/src/models/Service.js)) | Compared query filters against model schemas and added indexes on `title`, `name`, `slug`, and `ownerTeam`. | Checked `Service.js` and saw `slug` already had `unique: true`; prompted Code0 to remove the duplicate `slug` index line and ran `npm --prefix server test`. | Kept useful indexes, eliminated duplicate `slug` index warning, all server tests pass. |
+| 2 | State machine & stats review ([incident.service.js](server/src/services/incident.service.js)) | Verified reopen `resolvedAt` reset, whitespace `rootCause` rejection, and zero-resolved fallback; flagged a potential `status` bypass in `updateIncident`. | Inspected `updateIncidentSchema` in [incident.validator.js](server/src/validators/incident.validator.js) and confirmed `status` is intentionally omitted (enforced via `transitionIncidentStatus`). Added reopen integration test. | Verified existing guards, disproved the `updateIncident` bypass concern, and covered reopen clearing `resolvedAt` in Vitest. |
+| 3 | "Assign to Me" feature ([IncidentDetailPage.jsx](client/src/pages/IncidentDetailPage.jsx)) | Traced `AuthContext.jsx` and `incidents.api.js`, planned `handleAssignToMe`, and added the `useAuth` import before reaching OpenRouter's 50/50 daily free quota. | Finished the handler/button, caught and fixed a partial-`PATCH` validator bug in [common.validator.js](server/src/validators/common.validator.js) that could clear `runbookId`, added tests, and verified in Chrome. | Working **Assign to Me** action preserving runbook links, passing `11/11` backend and `4/4` frontend tests. |
 
 ---
 

@@ -96,6 +96,9 @@ export function RunbooksPage() {
         <div className="search-form">
           <Search size={16} className="search-icon" />
           <input
+            id="runbooks-search"
+            name="search"
+            aria-label="Filter runbooks"
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

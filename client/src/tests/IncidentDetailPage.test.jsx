@@ -4,6 +4,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IncidentDetailPage } from '../pages/IncidentDetailPage.jsx';
 
+vi.mock('../context/AuthContext.jsx', () => ({
+  useAuth: () => ({
+    user: { id: 'u99', name: 'Muni', email: 'muni@opsdeck.dev', role: 'responder' },
+  }),
+}));
+
 const mockIncident = {
   _id: '507f1f77bcf86cd799439011',
   incidentKey: 'INC-1001',
@@ -74,5 +80,52 @@ describe('IncidentDetailPage', () => {
     await user.click(screen.getByRole('button', { name: /confirm resolution/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/at least 10 characters/i);
+  });
+
+  it('allows assigning the incident to the signed-in user', async () => {
+    const user = userEvent.setup();
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.includes('/incidents/507f1f77bcf86cd799439011') && init?.method === 'PATCH') {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            success: true,
+            data: { ...mockIncident, assigneeId: { _id: 'u99', name: 'Muni' } },
+          }),
+        });
+      }
+      if (url.includes('/incidents/507f1f77bcf86cd799439011')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ success: true, data: mockIncident }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ success: true, data: [] }),
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/incidents/507f1f77bcf86cd799439011']}>
+        <Routes>
+          <Route path="/incidents/:id" element={<IncidentDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const assignBtn = await screen.findByRole('button', { name: /assign to me/i });
+    await user.click(assignBtn);
+
+    expect(await screen.findByText('Muni')).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/incidents/507f1f77bcf86cd799439011'),
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ assigneeId: 'u99' }),
+      })
+    );
   });
 });

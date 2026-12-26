@@ -209,4 +209,114 @@ describe('OpsDeck Core Workflows', () => {
       .set(authHeader());
     expect(badFilter.status).toBe(400);
   });
+
+  it('clears resolvedAt when reopening a resolved incident to investigating', async () => {
+    const svcRes = await request(app)
+      .post('/api/v1/services')
+      .set(authHeader())
+      .send({ name: 'Queue Worker', environment: 'production', ownerTeam: 'Core' });
+    const serviceId = svcRes.body.data._id;
+
+    const incRes = await request(app)
+      .post('/api/v1/incidents')
+      .set(authHeader())
+      .send({
+        title: 'Queue consumer stalled on shard 2',
+        description: 'Messages backed up above alert threshold for 10 minutes.',
+        severity: 'P2',
+        serviceId,
+      });
+    const incidentId = incRes.body.data._id;
+
+    const resolvedRes = await request(app)
+      .patch(`/api/v1/incidents/${incidentId}/status`)
+      .set(authHeader())
+      .send({
+        status: 'resolved',
+        rootCause: 'Deadlock on shard lock table paused consumer polling.',
+      });
+    expect(resolvedRes.status).toBe(200);
+    expect(resolvedRes.body.data.resolvedAt).toBeTruthy();
+
+    const reopenedRes = await request(app)
+      .patch(`/api/v1/incidents/${incidentId}/status`)
+      .set(authHeader())
+      .send({ status: 'investigating', note: 'Error rate returned after deploy' });
+    expect(reopenedRes.status).toBe(200);
+    expect(reopenedRes.body.data.status).toBe('investigating');
+    expect(reopenedRes.body.data.resolvedAt).toBeNull();
+  });
+
+  it('rejects renaming a service to an existing service slug with 409', async () => {
+    await request(app)
+      .post('/api/v1/services')
+      .set(authHeader())
+      .send({ name: 'Cache Redis', environment: 'production', ownerTeam: 'Infra' });
+
+    const secondSvc = await request(app)
+      .post('/api/v1/services')
+      .set(authHeader())
+      .send({ name: 'Search Indexer', environment: 'staging', ownerTeam: 'Search' });
+
+    const renameConflict = await request(app)
+      .patch(`/api/v1/services/${secondSvc.body.data._id}`)
+      .set(authHeader())
+      .send({ name: 'Cache Redis' });
+
+    expect(renameConflict.status).toBe(409);
+    expect(renameConflict.body.error.code).toBe('DUPLICATE_SERVICE');
+  });
+
+  it('preserves omitted optional references during partial PATCH updates', async () => {
+    const authMe = await request(app).get('/api/v1/auth/me').set(authHeader());
+    const userId = authMe.body.data.user.id;
+
+    const svcRes = await request(app)
+      .post('/api/v1/services')
+      .set(authHeader())
+      .send({ name: 'Notification Relay', environment: 'production', ownerTeam: 'Comms' });
+    const serviceId = svcRes.body.data._id;
+
+    const rbRes = await request(app)
+      .post('/api/v1/runbooks')
+      .set(authHeader())
+      .send({
+        title: 'SMTP Retry Queue Drain',
+        category: 'networking',
+        severityTag: 'P2',
+        summary: 'Steps to inspect and drain queued SMTP jobs.',
+        serviceId,
+        steps: [{ title: 'Check SMTP queue', commandOrNote: 'mailq | head' }],
+      });
+    const runbookId = rbRes.body.data._id;
+
+    const incRes = await request(app)
+      .post('/api/v1/incidents')
+      .set(authHeader())
+      .send({
+        title: 'Notification relay delivery delay',
+        description: 'Transactional emails delayed by 5 minutes in eu-central-1.',
+        severity: 'P2',
+        serviceId,
+        runbookId,
+      });
+    const incidentId = incRes.body.data._id;
+
+    // Assign incident without sending runbookId — must keep existing runbookId
+    const patchInc = await request(app)
+      .patch(`/api/v1/incidents/${incidentId}`)
+      .set(authHeader())
+      .send({ assigneeId: userId });
+    expect(patchInc.status).toBe(200);
+    expect(patchInc.body.data.assigneeId._id).toBe(userId);
+    expect(patchInc.body.data.runbookId._id).toBe(runbookId);
+
+    // Mark runbook verified without sending serviceId — must keep existing serviceId
+    const patchRb = await request(app)
+      .patch(`/api/v1/runbooks/${runbookId}`)
+      .set(authHeader())
+      .send({ markVerified: true });
+    expect(patchRb.status).toBe(200);
+    expect(patchRb.body.data.serviceId._id).toBe(serviceId);
+  });
 });

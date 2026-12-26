@@ -16,6 +16,7 @@ import { incidentsApi } from '../api/incidents.api.js';
 import { runbooksApi } from '../api/runbooks.api.js';
 import { servicesApi } from '../api/services.api.js';
 import { ErrorBanner } from '../components/ErrorBanner.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { IncidentFormModal } from '../components/IncidentFormModal.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
@@ -25,6 +26,7 @@ import { formatDateTime } from '../utils/formatters.js';
 export function IncidentDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [incident, setIncident] = useState(null);
   const [services, setServices] = useState([]);
@@ -46,6 +48,10 @@ export function IncidentDetailPage() {
   const loadDetail = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setResolveOpen(false);
+    setCheckedSteps({});
+    setCopiedOrder(null);
+    setTimelineNote('');
     try {
       const [incData, svcData, rbData, respData] = await Promise.all([
         incidentsApi.getById(id),
@@ -132,6 +138,20 @@ export function IncidentDetailPage() {
   const handleUpdateIncident = async (payload) => {
     const updated = await incidentsApi.update(id, payload);
     setIncident(updated);
+  };
+
+  const handleAssignToMe = async () => {
+    if (!user?.id) return;
+    setError(null);
+    setIsMutating(true);
+    try {
+      const updated = await incidentsApi.update(id, { assigneeId: user.id });
+      setIncident(updated);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setIsMutating(false);
+    }
   };
 
   const handleDelete = async () => {
@@ -233,7 +253,19 @@ export function IncidentDetailPage() {
           </div>
           <div>
             <span className="meta-label">Assignee</span>
-            <div className="meta-value">{incident.assigneeId?.name || 'Unassigned'}</div>
+            <div className="meta-value">
+              <span>{incident.assigneeId?.name || 'Unassigned'}</span>
+              {user && (incident.assigneeId?._id || incident.assigneeId?.id) !== user.id && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleAssignToMe}
+                  disabled={isMutating}
+                >
+                  Assign to Me
+                </button>
+              )}
+            </div>
           </div>
           <div>
             <span className="meta-label">Reported By</span>
@@ -388,6 +420,9 @@ export function IncidentDetailPage() {
 
           <form className="timeline-form" onSubmit={handleAddNote}>
             <input
+              id="timeline-note"
+              name="timelineNote"
+              aria-label="Timeline note"
               type="text"
               value={timelineNote}
               onChange={(e) => setTimelineNote(e.target.value)}

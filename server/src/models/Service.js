@@ -60,5 +60,7 @@ const serviceSchema = new mongoose.Schema(
 );
 
 serviceSchema.index({ environment: 1, healthStatus: 1 });
+serviceSchema.index({ name: 1 });
+serviceSchema.index({ ownerTeam: 1 });
 
 export const Service = mongoose.model('Service', serviceSchema);

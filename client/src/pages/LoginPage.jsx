@@ -101,7 +101,9 @@ export function LoginPage() {
               <label htmlFor="auth-name">Full Name</label>
               <input
                 id="auth-name"
+                name="name"
                 type="text"
+                autoComplete="name"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Priya Nair"
@@ -114,7 +116,9 @@ export function LoginPage() {
             <label htmlFor="auth-email">Work Email</label>
             <input
               id="auth-email"
+              name="email"
               type="email"
+              autoComplete="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               placeholder="responder@opsdeck.dev"
@@ -126,7 +130,9 @@ export function LoginPage() {
             <label htmlFor="auth-password">Password</label>
             <input
               id="auth-password"
+              name="password"
               type="password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Enter your password'}

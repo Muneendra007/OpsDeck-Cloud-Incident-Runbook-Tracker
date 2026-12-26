@@ -34,7 +34,7 @@ export const updateIncidentSchema = {
       rootCause: z.string().trim().max(1000).optional(),
       resolutionNotes: z.string().trim().max(1500).optional(),
     })
-    .refine((data) => Object.keys(data).length > 0, {
+    .refine((data) => Object.values(data).some((v) => v !== undefined), {
       message: 'At least one field must be provided to update',
     }),
 };

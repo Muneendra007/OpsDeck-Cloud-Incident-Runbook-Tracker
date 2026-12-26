@@ -202,6 +202,7 @@ export function RunbookFormModal({ isOpen, onClose, onSubmit, services, initialV
               <div className="step-fields">
                 <input
                   type="text"
+                  aria-label={`Step ${index + 1} title`}
                   value={step.title}
                   onChange={(e) => updateStep(index, 'title', e.target.value)}
                   placeholder={`Step ${index + 1} action title`}
@@ -210,6 +211,7 @@ export function RunbookFormModal({ isOpen, onClose, onSubmit, services, initialV
                 <input
                   type="text"
                   className="mono-input"
+                  aria-label={`Step ${index + 1} command or note`}
                   value={step.commandOrNote}
                   onChange={(e) => updateStep(index, 'commandOrNote', e.target.value)}
                   placeholder="Optional CLI command, SQL query, or verification note"

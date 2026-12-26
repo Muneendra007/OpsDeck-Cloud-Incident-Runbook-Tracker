@@ -1265,6 +1265,11 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 
+  .sidebar-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
   .kpi-grid,
   .meta-grid {
     grid-template-columns: repeat(2, 1fr);

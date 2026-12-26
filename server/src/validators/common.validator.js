@@ -9,8 +9,8 @@ export const objectIdSchema = z
 
 export const optionalObjectIdSchema = z
   .union([objectIdSchema, z.literal(''), z.null()])
-  .optional()
-  .transform((value) => (value === '' || value === undefined ? null : value));
+  .transform((value) => (value === '' ? null : value))
+  .optional();
 
 export const idParamSchema = z.object({
   id: objectIdSchema,

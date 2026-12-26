@@ -112,9 +112,18 @@ export function IncidentsPage() {
         <form className="search-form" onSubmit={handleSearchSubmit}>
           <Search size={16} className="search-icon" />
           <input
+            id="incidents-search"
+            name="search"
+            aria-label="Search incidents"
             type="search"
             value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
+            onChange={(e) => {
+              const nextValue = e.target.value;
+              setSearchInput(nextValue);
+              if (nextValue === '' && search !== '') {
+                updateFilter('search', '');
+              }
+            }}
             placeholder="Search by key (INC-1001) or title..."
           />
           <button type="submit" className="btn btn-secondary btn-sm">
