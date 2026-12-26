@@ -222,6 +222,8 @@ During development, the **CodeZero (`frigga.code0`)** VS Code extension ([frigga
 
 ![CodeZero in VS Code](docs/screenshots/07-code0-workspace.jpg)
 
+![CodeZero Git Tree](docs/screenshots/08-code0-git-tree.jpg)
+
 | # | Development Task | How Code0 Helped | What I Independently Verified | Final Outcome |
 | :- | :--- | :--- | :--- | :--- |
 | 1 | Schema & index audit ([Incident.js](server/src/models/Incident.js), [Service.js](server/src/models/Service.js)) | Compared query filters against model schemas and added indexes on `title`, `name`, `slug`, and `ownerTeam`. | Checked `Service.js` and saw `slug` already had `unique: true`; prompted Code0 to remove the duplicate `slug` index line and ran `npm --prefix server test`. | Kept useful indexes, eliminated duplicate `slug` index warning, all server tests pass. |
