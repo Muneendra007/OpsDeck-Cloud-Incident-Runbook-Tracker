@@ -1,0 +1,20 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: opsdeck-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: opsdeck
+    volumes:
+      - opsdeck_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')", "--quiet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  opsdeck_mongo_data:
